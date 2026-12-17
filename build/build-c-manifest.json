@@ -1,0 +1,211 @@
+{
+  "schema": "stadia-v24-c-build-manifest-v1",
+  "compiler": "arm-none-eabi-gcc 16.2.0",
+  "command": [
+    "/opt/homebrew/bin/arm-none-eabi-gcc",
+    "-mcpu=cortex-m7",
+    "-mthumb",
+    "-Os",
+    "-ffreestanding",
+    "-nostdlib",
+    "-fno-builtin",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-Wl,--gc-sections",
+    "-Wl,-e,bruce_direct_usb_init",
+    "-Wl,-T,ld/v23_c.ld",
+    "src/bruce_direct.c",
+    "src/stadia_xinput.c",
+    "-o",
+    "/Users/lzk/.gemini/antigravity/scratch/stadia-v23-recovered/build/v24-c.elf"
+  ],
+  "stock": {
+    "path": "/Users/lzk/.gemini/antigravity/scratch/stadia-v23-recovered/stock/bruce_pvt_a_prod_signed.bin",
+    "size": 1050984,
+    "sha256": "466ddd2dbcd8d1a66e2826f25849a6e5e45d9bb7e696e3fe0d500af56a5507a3"
+  },
+  "patches": [
+    {
+      "offset": "0x00061c",
+      "old": "24",
+      "new": "28",
+      "dynamic": false
+    },
+    {
+      "offset": "0x00c1d8",
+      "old": "511508",
+      "new": "c92214",
+      "dynamic": true
+    },
+    {
+      "offset": "0x00c480",
+      "old": "170e0d",
+      "new": "e52114",
+      "dynamic": true
+    },
+    {
+      "offset": "0x018c0c",
+      "old": "658b05",
+      "new": "6d2214",
+      "dynamic": true
+    },
+    {
+      "offset": "0x021a0c",
+      "old": "1f",
+      "new": "09",
+      "dynamic": false
+    },
+    {
+      "offset": "0x021a20",
+      "old": "cc",
+      "new": "b6",
+      "dynamic": false
+    },
+    {
+      "offset": "0x021a28",
+      "old": "50",
+      "new": "3a",
+      "dynamic": false
+    },
+    {
+      "offset": "0x021a40",
+      "old": "9ee511",
+      "new": "006014",
+      "dynamic": false
+    },
+    {
+      "offset": "0x021a48",
+      "old": "d2e411",
+      "new": "005014",
+      "dynamic": false
+    },
+    {
+      "offset": "0x021a4c",
+      "old": "5ae411",
+      "new": "004014",
+      "dynamic": false
+    },
+    {
+      "offset": "0x0341c8",
+      "old": "550d06",
+      "new": "d92014",
+      "dynamic": true
+    },
+    {
+      "offset": "0x036588",
+      "old": "fff756ff",
+      "new": "cbf06cfd",
+      "dynamic": true
+    },
+    {
+      "offset": "0x04144c",
+      "old": "c1f40d",
+      "new": "012414",
+      "dynamic": true
+    },
+    {
+      "offset": "0x041574",
+      "old": "10",
+      "new": "11",
+      "dynamic": false
+    },
+    {
+      "offset": "0x09f4f0",
+      "old": "a2f7ba",
+      "new": "62f0babf",
+      "dynamic": true
+    },
+    {
+      "offset": "0x0cb28c",
+      "old": "0a",
+      "new": "0e",
+      "dynamic": false
+    },
+    {
+      "offset": "0x0e6307",
+      "old": "537461646961",
+      "new": "58626f780000",
+      "dynamic": false
+    },
+    {
+      "offset": "0x0e639b",
+      "old": "05",
+      "new": "03",
+      "dynamic": false
+    },
+    {
+      "offset": "0x0e639d",
+      "old": "03",
+      "new": "01",
+      "dynamic": false
+    },
+    {
+      "offset": "0x0e6562",
+      "old": "d11800940001",
+      "new": "5e04130b0905",
+      "dynamic": false
+    }
+  ],
+  "symbols": {
+    "bruce_direct_ble_send": "0x601422c9",
+    "bruce_direct_usb_send": "0x601421e5",
+    "bruce_direct_usb_receive": "0x6014226d",
+    "bruce_direct_usb_event": "0x601420d9",
+    "bruce_direct_ble_receive": "0x60142401",
+    "bruce_direct_poll_period": "0x60142065",
+    "bruce_direct_ble_report_map": "0x60142469",
+    "bruce_direct_usb_init": "0x60142021"
+  },
+  "sections": [
+    {
+      "name": ".series_map",
+      "vma": "0x60141000",
+      "file_offset": "0x00101000",
+      "size": 283,
+      "sha256": "a681e2cb8b5d9466f258e2f07f0fcc518ec438231af1b61b125c213d2c62e165"
+    },
+    {
+      "name": ".payload",
+      "vma": "0x60142000",
+      "file_offset": "0x00102000",
+      "size": 1712,
+      "sha256": "db5668ae62ceb268e68bf70ed437f7157dffbc607a93d768df7f34b6fff7bf78"
+    },
+    {
+      "name": ".usb_config_0",
+      "vma": "0x60144000",
+      "file_offset": "0x00104000",
+      "size": 58,
+      "sha256": "e6ea17dd5d450d1579937d7f1a34501102b68bf48a3e35959d14ae27b17d86d7"
+    },
+    {
+      "name": ".usb_config_1",
+      "vma": "0x60145000",
+      "file_offset": "0x00105000",
+      "size": 182,
+      "sha256": "df23b20ae0f79595e16905d70bf28af27cc1c16b85cf1647aeecf92747736439"
+    },
+    {
+      "name": ".usb_config_2",
+      "vma": "0x60146000",
+      "file_offset": "0x00106000",
+      "size": 265,
+      "sha256": "62e009305f24e0e4e11277a9e89a597b712f84b0c6ba4d931c03ab4dce29fdd0"
+    },
+    {
+      "name": ".tail",
+      "vma": "0x60147000",
+      "file_offset": "0x00107000",
+      "size": 8,
+      "sha256": "e7416d13eb6e700f34181669425e25e2591aa33c517b38796b391c75b6de3971"
+    }
+  ],
+  "final": {
+    "path": "/Users/lzk/.gemini/antigravity/scratch/stadia-v23-recovered/build/v24-c.bin",
+    "size": 1077256,
+    "sha256": "9d0b6a02b17dcd410b42e08fce8512b8d31ebf3fc591d76ed09f08ca88ef32e4"
+  }
+}

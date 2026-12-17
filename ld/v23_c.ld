@@ -10,15 +10,15 @@ SECTIONS {
     }
 
     .payload 0x60142000 : {
-        /* 8-entry jump/entry table compatible with the v2.3 extension layout. */
-        LONG(bruce_direct_usb_send)
-        LONG(bruce_direct_usb_receive)
-        LONG(bruce_direct_usb_event)
-        LONG(bruce_direct_ble_send)
-        LONG(bruce_direct_ble_receive)
-        LONG(bruce_direct_ble_report_map)
-        LONG(bruce_direct_usb_init)
-        LONG(bruce_direct_poll_period)
+        /* 8-entry jump/entry table compatible with the v2.3 extension layout (Thumb odd addresses). */
+        LONG(bruce_direct_usb_send | 1)
+        LONG(bruce_direct_usb_receive | 1)
+        LONG(bruce_direct_usb_event | 1)
+        LONG(bruce_direct_ble_send | 1)
+        LONG(bruce_direct_ble_receive | 1)
+        LONG(bruce_direct_ble_report_map | 1)
+        LONG(bruce_direct_usb_init | 1)
+        LONG(bruce_direct_poll_period | 1)
 
         KEEP(*(.text.bruce_direct_usb_init))
         KEEP(*(.text.bruce_direct_poll_period))

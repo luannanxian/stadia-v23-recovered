@@ -19,7 +19,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT.parent
-DEFAULT_STOCK = WORKSPACE / "stadia-multihost/StadiaController-main/stadiatool/data/bruce_pvt_a_prod_signed.bin"
+LOCAL_STOCK = ROOT / "stock/bruce_pvt_a_prod_signed.bin"
+FALLBACK_STOCK = WORKSPACE / "stadia-multihost/StadiaController-main/stadiatool/data/bruce_pvt_a_prod_signed.bin"
+DEFAULT_STOCK = LOCAL_STOCK if LOCAL_STOCK.exists() else FALLBACK_STOCK
 V2_BASE = 0x60040000
 PAYLOAD_BASE = 0x60142000
 PAYLOAD_MAX_SIZE = 0x2000
@@ -45,10 +47,11 @@ PTR_HOOKS: dict[int, str] = {
     0x04144C: "bruce_direct_ble_receive",
 }
 
-# Stock offsets containing 32-bit Thumb-2 BL instructions to hook targets.
-BL_HOOKS: dict[int, str] = {
-    0x036588: "bruce_direct_poll_period",
-    0x09F4F0: "bruce_direct_ble_report_map",
+# Stock offsets containing 32-bit Thumb-2 branch instructions: (symbol, link).
+# 0x036588 is BL (link=True); 0x09F4F0 is tail-call B.W (link=False).
+BRANCH_HOOKS: dict[int, tuple[str, bool]] = {
+    0x036588: ("bruce_direct_poll_period", True),
+    0x09F4F0: ("bruce_direct_ble_report_map", False),
 }
 
 
@@ -56,11 +59,11 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def encode_thumb_bl(src_vma: int, dst_vma: int) -> bytes:
-    """Encode a 32-bit Thumb-2 BL instruction from src_vma to dst_vma."""
+def encode_thumb_branch(src_vma: int, dst_vma: int, link: bool = True) -> bytes:
+    """Encode a 32-bit Thumb-2 BL (link=True) or B.W (link=False) instruction."""
     offset = (dst_vma & ~1) - (src_vma + 4)
     if not (-16777216 <= offset <= 16777214) or (offset & 1) != 0:
-        raise ValueError(f"BL target out of range/unaligned: {src_vma:#x} -> {dst_vma:#x}")
+        raise ValueError(f"Branch target out of range/unaligned: {src_vma:#x} -> {dst_vma:#x}")
     s = (offset >> 24) & 1
     i1 = (offset >> 23) & 1
     i2 = (offset >> 22) & 1
@@ -69,8 +72,13 @@ def encode_thumb_bl(src_vma: int, dst_vma: int) -> bytes:
     j1 = (~i1 ^ s) & 1
     j2 = (~i2 ^ s) & 1
     hw1 = 0xF000 | (s << 10) | imm10
-    hw2 = 0xD000 | (j1 << 13) | (j2 << 11) | imm11
+    op2 = 0xD000 if link else 0x9000
+    hw2 = op2 | (j1 << 13) | (j2 << 11) | imm11
     return hw1.to_bytes(2, "little") + hw2.to_bytes(2, "little")
+
+
+def encode_thumb_bl(src_vma: int, dst_vma: int) -> bytes:
+    return encode_thumb_branch(src_vma, dst_vma, link=True)
 
 
 def parse_elf(path: Path) -> dict[str, tuple[int, int, bytes]]:
@@ -190,8 +198,8 @@ def resolve_compiler(choice: str, elf_path: Path) -> tuple[str, list[str]]:
     raise SystemExit("No suitable ARM Thumb compiler found (tried ziglang and arm-none-eabi-gcc)")
 
 
-def compute_dynamic_hooks(syms: dict[str, int]) -> tuple[dict[int, bytes], dict[int, int]]:
-    required = list(PTR_HOOKS.values()) + list(BL_HOOKS.values()) + ["bruce_direct_usb_init"]
+def compute_dynamic_hooks(syms: dict[str, int]) -> tuple[dict[int, bytes], dict[str, int]]:
+    required = list(PTR_HOOKS.values()) + [name for name, _ in BRANCH_HOOKS.values()] + ["bruce_direct_usb_init"]
     resolved: dict[str, int] = {}
     for name in required:
         if name not in syms:
@@ -205,8 +213,8 @@ def compute_dynamic_hooks(syms: dict[str, int]) -> tuple[dict[int, bytes], dict[
     hook_bytes: dict[int, bytes] = {}
     for off, name in PTR_HOOKS.items():
         hook_bytes[off] = (resolved[name] & 0xFFFFFF).to_bytes(3, "little")
-    for off, name in BL_HOOKS.items():
-        hook_bytes[off] = encode_thumb_bl(V2_BASE + off, resolved[name])
+    for off, (name, link) in BRANCH_HOOKS.items():
+        hook_bytes[off] = encode_thumb_branch(V2_BASE + off, resolved[name], link=link)
     return hook_bytes, resolved
 
 
@@ -244,8 +252,11 @@ def main() -> int:
     for name, addr in resolved_syms.items():
         print(f"  sym {name:<28s} = 0x{addr:08x}")
     for off, new_b in sorted(hook_bytes.items()):
-        kind = "PTR" if off in PTR_HOOKS else "BL "
-        target = PTR_HOOKS.get(off) or BL_HOOKS[off]
+        if off in PTR_HOOKS:
+            kind, target = "PTR", PTR_HOOKS[off]
+        else:
+            target, link = BRANCH_HOOKS[off]
+            kind = "BL " if link else "B.W"
         print(f"  hook {kind} 0x{off:06x} -> {new_b.hex()} ({target})")
 
     if args.compile_only:
@@ -268,11 +279,12 @@ def main() -> int:
         old = bytes.fromhex(p["old"])
         new = hook_bytes.get(offset, bytes.fromhex(p["new"]))
 
-        # 0x09f4f0 encodes a 4-byte Thumb-2 BL whose 4th byte (0xf8) remained unchanged in v2.3.
+        # 0x09f4f0 encodes a 4-byte Thumb-2 B.W tail call (a2f7bab8 in Stock);
+        # patches.json only lists the first 3 bytes because v2.3 kept byte 4 (0xb8).
         if offset == 0x09F4F0:
-            if image[offset:offset + 4] != old + b"\xf8":
+            if image[offset:offset + 4] != old + b"\xb8":
                 raise SystemExit(
-                    f"patch {p['offset_hex']}: old BL bytes {image[offset:offset+4].hex()} != {old.hex()}f8"
+                    f"patch {p['offset_hex']}: old B.W bytes {image[offset:offset+4].hex()} != {old.hex()}b8"
                 )
         else:
             if len(old) != len(new):
