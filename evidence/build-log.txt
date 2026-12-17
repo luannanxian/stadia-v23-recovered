@@ -1,0 +1,5 @@
++ /Users/zhenkunliu/Documents/deepseek-harness/default-workspace/stadia-v23-recovered/../stadia-multihost/src/.venv/bin/python -m ziglang cc -target thumb-freestanding-eabi -mcpu=cortex_m7 -Oz -ffreestanding -nostdlib -Wl,--gc-sections -Wl,-e,bruce_direct_usb_init -Wl,-T,ld/v23.ld src/v23_exact.S -o /Users/zhenkunliu/Documents/deepseek-harness/default-workspace/stadia-v23-recovered/build/v23-exact.elf
+wrote /Users/zhenkunliu/Documents/deepseek-harness/default-workspace/stadia-v23-recovered/build/v23-rebuilt.bin (1077256 bytes)
+sha256 50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e
+target ../stadia-baselines/v2.3-final.bin: 1077256 bytes sha256 50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e
+target comparison: byte-for-byte MATCH; payload, all sections, every hole and patch verified

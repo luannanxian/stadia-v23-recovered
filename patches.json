@@ -1,0 +1,141 @@
+{
+  "schema": "stadia-v23-stock-patch-manifest-v1",
+  "description": "Byte-exact Stock to v2.3 patch set. The old bytes must match before any patch is accepted. The semantic role of entries not explicitly identified below has not been inferred.",
+  "source": {
+    "path": "../stadia-multihost/StadiaController-main/stadiatool/data/bruce_pvt_a_prod_signed.bin",
+    "size": 1050984,
+    "sha256": "466ddd2dbcd8d1a66e2826f25849a6e5e45d9bb7e696e3fe0d500af56a5507a3"
+  },
+  "expected_final": {
+    "size": 1077256,
+    "sha256": "50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e"
+  },
+  "patches": [
+    {
+      "offset": 1564,
+      "offset_hex": "0x00061c",
+      "old": "24",
+      "new": "28"
+    },
+    {
+      "offset": 49624,
+      "offset_hex": "0x00c1d8",
+      "old": "511508",
+      "new": "b12314",
+      "evidence": "low 3 bytes of the stock BLE send pointer 0x60081551 become 0x601423b1 (extension ble_send | Thumb)"
+    },
+    {
+      "offset": 50304,
+      "offset_hex": "0x00c480",
+      "old": "170e0d",
+      "new": "812214",
+      "evidence": "low 3 bytes of the stock usb_send pointer 0x600d0e17 become 0x60142281 (extension usb_send | Thumb)"
+    },
+    {
+      "offset": 101388,
+      "offset_hex": "0x018c0c",
+      "old": "658b05",
+      "new": "392314",
+      "evidence": "low 3 bytes of the stock usb_rumble pointer 0x60058b65 become 0x60142339 (extension usb_receive | Thumb)"
+    },
+    {
+      "offset": 137740,
+      "offset_hex": "0x021a0c",
+      "old": "1f",
+      "new": "09"
+    },
+    {
+      "offset": 137760,
+      "offset_hex": "0x021a20",
+      "old": "cc",
+      "new": "b6"
+    },
+    {
+      "offset": 137768,
+      "offset_hex": "0x021a28",
+      "old": "50",
+      "new": "3a"
+    },
+    {
+      "offset": 137792,
+      "offset_hex": "0x021a40",
+      "old": "9ee511",
+      "new": "006014"
+    },
+    {
+      "offset": 137800,
+      "offset_hex": "0x021a48",
+      "old": "d2e411",
+      "new": "005014"
+    },
+    {
+      "offset": 137804,
+      "offset_hex": "0x021a4c",
+      "old": "5ae411",
+      "new": "004014"
+    },
+    {
+      "offset": 213448,
+      "offset_hex": "0x0341c8",
+      "old": "550d06",
+      "new": "292114",
+      "evidence": "low 3 bytes of the stock usb_device_event pointer 0x60060d55 become 0x60142129 (extension usb_event | Thumb)"
+    },
+    {
+      "offset": 222600,
+      "offset_hex": "0x036588",
+      "old": "fff756ff",
+      "new": "cbf086fd"
+    },
+    {
+      "offset": 267340,
+      "offset_hex": "0x04144c",
+      "old": "c1f40d",
+      "new": "212514",
+      "evidence": "low 3 bytes of the stock set_gatt_value pointer 0x600df4c1 become 0x60142521 (extension ble_receive | Thumb)"
+    },
+    {
+      "offset": 267636,
+      "offset_hex": "0x041574",
+      "old": "10",
+      "new": "11"
+    },
+    {
+      "offset": 652528,
+      "offset_hex": "0x09f4f0",
+      "old": "a2f7ba",
+      "new": "63f04b"
+    },
+    {
+      "offset": 832140,
+      "offset_hex": "0x0cb28c",
+      "old": "0a",
+      "new": "0e"
+    },
+    {
+      "offset": 942855,
+      "offset_hex": "0x0e6307",
+      "old": "537461646961",
+      "new": "58626f780000",
+      "evidence": "ASCII Stadia becomes Xbox plus two NUL bytes"
+    },
+    {
+      "offset": 943003,
+      "offset_hex": "0x0e639b",
+      "old": "05",
+      "new": "03"
+    },
+    {
+      "offset": 943005,
+      "offset_hex": "0x0e639d",
+      "old": "03",
+      "new": "01"
+    },
+    {
+      "offset": 943458,
+      "offset_hex": "0x0e6562",
+      "old": "d11800940001",
+      "new": "5e04130b0905"
+    }
+  ]
+}

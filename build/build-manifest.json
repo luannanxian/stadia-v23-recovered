@@ -1,0 +1,116 @@
+{
+  "schema": "stadia-v23-build-manifest-v1",
+  "note": "Stadia v2.3 firmware extension rebuild draft, not upstream source; compiled from Stock plus exact patch list and assembly-level payload.",
+  "compiler": "ziglang 0.15.2 (python -m ziglang cc)",
+  "command": [
+    "/Users/zhenkunliu/Documents/deepseek-harness/default-workspace/stadia-v23-recovered/../stadia-multihost/src/.venv/bin/python",
+    "-m",
+    "ziglang",
+    "cc",
+    "-target",
+    "thumb-freestanding-eabi",
+    "-mcpu=cortex_m7",
+    "-Oz",
+    "-ffreestanding",
+    "-nostdlib",
+    "-Wl,--gc-sections",
+    "-Wl,-e,bruce_direct_usb_init",
+    "-Wl,-T,ld/v23.ld",
+    "src/v23_exact.S",
+    "-o",
+    "/Users/zhenkunliu/Documents/deepseek-harness/default-workspace/stadia-v23-recovered/build/v23-exact.elf"
+  ],
+  "stock": {
+    "path": "/Users/zhenkunliu/Documents/deepseek-harness/default-workspace/stadia-multihost/StadiaController-main/stadiatool/data/bruce_pvt_a_prod_signed.bin",
+    "size": 1050984,
+    "sha256": "466ddd2dbcd8d1a66e2826f25849a6e5e45d9bb7e696e3fe0d500af56a5507a3"
+  },
+  "patches": {
+    "path": "/Users/zhenkunliu/Documents/deepseek-harness/default-workspace/stadia-v23-recovered/patches.json",
+    "count": 20,
+    "bytes": 51,
+    "sha256": "6c1dfac4e6418af1cc85b0918c9d824f9dd457a252bf4c5d6be49d4e2ffa6c5f"
+  },
+  "patched_stock_prefix_sha256": "53a91cc18157070991ad2988af942423ced4bee0090d796406e7acaa921df1e7",
+  "sections": [
+    {
+      "name": ".series_map",
+      "vma": "0x60141000",
+      "file_offset": "0x00101000",
+      "size": 283,
+      "sha256": "a681e2cb8b5d9466f258e2f07f0fcc518ec438231af1b61b125c213d2c62e165"
+    },
+    {
+      "name": ".payload",
+      "vma": "0x60142000",
+      "file_offset": "0x00102000",
+      "size": 2059,
+      "sha256": "57d6f701e4f9b48537fb794e300b5d1a96df7de8287e4610f47d16bb0de05126"
+    },
+    {
+      "name": ".usb_config_0",
+      "vma": "0x60144000",
+      "file_offset": "0x00104000",
+      "size": 58,
+      "sha256": "e6ea17dd5d450d1579937d7f1a34501102b68bf48a3e35959d14ae27b17d86d7"
+    },
+    {
+      "name": ".usb_config_1",
+      "vma": "0x60145000",
+      "file_offset": "0x00105000",
+      "size": 182,
+      "sha256": "df23b20ae0f79595e16905d70bf28af27cc1c16b85cf1647aeecf92747736439"
+    },
+    {
+      "name": ".usb_config_2",
+      "vma": "0x60146000",
+      "file_offset": "0x00106000",
+      "size": 265,
+      "sha256": "62e009305f24e0e4e11277a9e89a597b712f84b0c6ba4d931c03ab4dce29fdd0"
+    },
+    {
+      "name": ".tail",
+      "vma": "0x60147000",
+      "file_offset": "0x00107000",
+      "size": 8,
+      "sha256": "e7416d13eb6e700f34181669425e25e2591aa33c517b38796b391c75b6de3971"
+    }
+  ],
+  "ff_ranges": [
+    {
+      "start": "0x100968",
+      "end": "0x101000",
+      "length": 1688
+    },
+    {
+      "start": "0x10111b",
+      "end": "0x102000",
+      "length": 3813
+    },
+    {
+      "start": "0x10280b",
+      "end": "0x104000",
+      "length": 6133
+    },
+    {
+      "start": "0x10403a",
+      "end": "0x105000",
+      "length": 4038
+    },
+    {
+      "start": "0x1050b6",
+      "end": "0x106000",
+      "length": 3914
+    },
+    {
+      "start": "0x106109",
+      "end": "0x107000",
+      "length": 3831
+    }
+  ],
+  "final": {
+    "path": "/Users/zhenkunliu/Documents/deepseek-harness/default-workspace/stadia-v23-recovered/build/v23-rebuilt.bin",
+    "size": 1077256,
+    "sha256": "50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e"
+  }
+}

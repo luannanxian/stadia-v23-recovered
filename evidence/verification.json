@@ -1,0 +1,125 @@
+{
+  "schema": "stadia-v23-verification-v1",
+  "verdict": "byte_for_byte_match",
+  "subject": "Stadia v2.3 firmware extension rebuild draft (not upstream source)",
+  "target": {
+    "path": "stadia-baselines/v2.3-final.bin",
+    "size": 1077256,
+    "sha256": "50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e"
+  },
+  "rebuilt": {
+    "path": "stadia-v23-recovered/build/v23-rebuilt.bin",
+    "size": 1077256,
+    "sha256": "50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e"
+  },
+  "equals_target": true,
+  "stock": {
+    "path": "stadia-multihost/StadiaController-main/stadiatool/data/bruce_pvt_a_prod_signed.bin",
+    "size": 1050984,
+    "sha256": "466ddd2dbcd8d1a66e2826f25849a6e5e45d9bb7e696e3fe0d500af56a5507a3"
+  },
+  "patches": {
+    "count": 20,
+    "total_bytes": 51,
+    "all_old_bytes_matched_before_apply": true,
+    "stock_prefix_changed_bytes": 51,
+    "changed_positions_equal_manifest": true
+  },
+  "sections_from_assembled_elf": [
+    {
+      "name": ".series_map",
+      "vma": "0x60141000",
+      "file_offset": "0x00101000",
+      "size": 283,
+      "sha256": "a681e2cb8b5d9466f258e2f07f0fcc518ec438231af1b61b125c213d2c62e165"
+    },
+    {
+      "name": ".payload",
+      "vma": "0x60142000",
+      "file_offset": "0x00102000",
+      "size": 2059,
+      "sha256": "57d6f701e4f9b48537fb794e300b5d1a96df7de8287e4610f47d16bb0de05126"
+    },
+    {
+      "name": ".usb_config_0",
+      "vma": "0x60144000",
+      "file_offset": "0x00104000",
+      "size": 58,
+      "sha256": "e6ea17dd5d450d1579937d7f1a34501102b68bf48a3e35959d14ae27b17d86d7"
+    },
+    {
+      "name": ".usb_config_1",
+      "vma": "0x60145000",
+      "file_offset": "0x00105000",
+      "size": 182,
+      "sha256": "df23b20ae0f79595e16905d70bf28af27cc1c16b85cf1647aeecf92747736439"
+    },
+    {
+      "name": ".usb_config_2",
+      "vma": "0x60146000",
+      "file_offset": "0x00106000",
+      "size": 265,
+      "sha256": "62e009305f24e0e4e11277a9e89a597b712f84b0c6ba4d931c03ab4dce29fdd0"
+    },
+    {
+      "name": ".tail",
+      "vma": "0x60147000",
+      "file_offset": "0x00107000",
+      "size": 8,
+      "sha256": "e7416d13eb6e700f34181669425e25e2591aa33c517b38796b391c75b6de3971"
+    }
+  ],
+  "sections_verified_in_output": true,
+  "ff_ranges": [
+    {
+      "start": "0x100968",
+      "end": "0x101000",
+      "length": 1688,
+      "all_ff": true
+    },
+    {
+      "start": "0x10111b",
+      "end": "0x102000",
+      "length": 3813,
+      "all_ff": true
+    },
+    {
+      "start": "0x10280b",
+      "end": "0x104000",
+      "length": 6133,
+      "all_ff": true
+    },
+    {
+      "start": "0x10403a",
+      "end": "0x105000",
+      "length": 4038,
+      "all_ff": true
+    },
+    {
+      "start": "0x1050b6",
+      "end": "0x106000",
+      "length": 3914,
+      "all_ff": true
+    },
+    {
+      "start": "0x106109",
+      "end": "0x107000",
+      "length": 3831,
+      "all_ff": true
+    }
+  ],
+  "tail_hex": "0100010001000000",
+  "build_provenance": {
+    "compiler": "ziglang 0.15.2",
+    "linker_script": "stadia-v23-recovered/ld/v23.ld",
+    "exact_source": "stadia-v23-recovered/src/v23_exact.S",
+    "build_script": "stadia-v23-recovered/tools/build_v23.py",
+    "patch_manifest": "stadia-v23-recovered/patches.json",
+    "build_manifest": "stadia-v23-recovered/build/build-manifest.json"
+  },
+  "limits": [
+    "The exact source is an instruction-level Thumb rebuild based on the v2.3 target instruction layout, not original upstream source.",
+    "The readable C draft is a behavioral rebuild, compiles with -Wall -Wextra -Werror -c, but is not used by the exact build and is not claimed byte-identical.",
+    "Semantics of unspecified patch holes were not inferred."
+  ]
+}
