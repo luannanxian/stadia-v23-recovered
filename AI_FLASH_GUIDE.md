@@ -6,9 +6,10 @@
 
 ## 1. 硬性安全红线（AI 必须严格遵守）
 
-1. **严禁执行或引导熔断（eFuse Burn）**：
-   - 当手柄在 SDP 模式（`1FC9:0135`）下枚举的 Product 字符串为 **`SP Blank RT Family`**（未熔断）时，**必须立即中止自定义固件刷写**。
-   - 本指南仅允许对已处于 **`FR Blank RT Family`**（已开启 `FIELD_RETURN`）的手柄刷入未签名的自编译固件（如 `build/v24-c.bin` 或 `build/v23-rebuilt.bin`）。对 `SP` 设备仅可刷入官方原厂签名固件 `stock/bruce_pvt_a_prod_signed.bin`。
+1. **eFuse 烧写必须由用户单独、明确授权**：
+   - 当手柄在 SDP 模式（`1FC9:0135`）下枚举的 Product 字符串为 **`SP Blank RT Family`**（未熔断）时，**不得自动执行 eFuse 烧写**，必须立即中止自定义固件刷写并告知用户。
+   - 普通刷机流程仅允许对已处于 **`FR Blank RT Family`**（已开启 `FIELD_RETURN`）的手柄刷入未签名的自编译固件（如 `build/v24-c.bin` 或 `build/v23-rebuilt.bin`）。对 `SP` 设备仅可刷入官方原厂签名固件 `stock/bruce_pvt_a_prod_signed.bin`。
+   - 如果用户明确要求把 SP 变成 FR，按其独立流程 [EFUSE_BURN.md](EFUSE_BURN.md) 操作；该操作会永久烧写 `FIELD_RETURN` eFuse，不能撤销。
 2. **严格单机接入**：刷机全过程中，电脑上**只能连接 1 台** Stadia 手柄，禁止同时插入多只手柄。
 3. **只允许刷写 `Application A` 分区（`0x60040000`）**：
    - 严禁擦写或覆盖 `0x60000000..0x6003FFFF`（FCB / Bootloader / 摇杆与霍尔扳机出厂校准 / NVS 分区）。
@@ -27,7 +28,7 @@
 | VID:PID | 典型产品名 (`iProduct`) | 当前所处阶段 | AI 下一步动作 |
 | :--- | :--- | :--- | :--- |
 | `1FC9:0135` | `FR Blank RT Family` | **已熔断 NXP SDP 恢复模式** | 可直接加载 `flashloader` 并刷写自编译固件 |
-| `1FC9:0135` | `SP Blank RT Family` | **未熔断 NXP SDP 模式** | **立即中止自定义刷写**（仅可刷官方 `stock/` 签名包） |
+| `1FC9:0135` | `SP Blank RT Family` | **未熔断 NXP SDP 模式** | 普通刷机立即中止；仅用户明确授权时按 `EFUSE_BURN.md` 单独烧写 eFuse |
 | `15A2:0073` | `SE Blank RT Family` / `Flashloader` | **NXP Flashloader 已就绪** | 跳过加载阶段，直接执行 `flash_firmware` |
 | `045E:02B2` | `Xbox` / `Microsoft Xbox ...` | **自定义 Xbox 固件运行态** | 刷后验收目标状态；若需重刷，引导用户重进 SDP |
 | `18D1:9400` | `Stadia Controller rev. A` | **原厂 Stock (Bruce/Gotham) 运行态** | 若需刷自定义固件，引导用户断开并重进 SDP |
@@ -149,7 +150,7 @@ print("PRE-FLASH VERIFY PASS:", elf_path, "payload=", payload_len)
 1. AI 先运行第 2 节的探测脚本：
    - 若已处于 `FLASHLOADER`（`15A2:0073`）→ 直接跳到 **Step 3 第 2 步**；
    - 若已处于 `SDP`（`1FC9:0135`）且产品名为 `FR Blank RT Family` → 进入 **Step 3 第 1 步**；
-   - 若产品名为 `SP Blank RT Family` → **立刻停止并告知用户手柄未熔断**；
+   - 若产品名为 `SP Blank RT Family` → **立刻停止并告知用户手柄未熔断**；只有用户明确要求烧写 eFuse 时，才转入 [EFUSE_BURN.md](EFUSE_BURN.md) 的独立流程；
    - 若处于其他状态或未检测到设备 → 暂停并向用户输出以下操作提示：
      > 请操作手柄进入恢复模式：
      > 1. **拔掉 USB-C 线**，长按手柄中间 **Stadia 键 15 秒**确保完全断电；

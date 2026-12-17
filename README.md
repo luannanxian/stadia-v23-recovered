@@ -19,6 +19,8 @@
 | `tools/build_c.py` | 纯 C 构建脚本：支持 `arm-none-eabi-gcc` / `ziglang`，编译 C 源码并从 ELF 符号表动态回填 5 处指针与 2 处 Thumb-2 `BL`/`B.W` 补丁。 |
 | `tools/flash_hid.py` | **跨平台免驱 HID 刷机脚本**：基于 `hidapi`，原生支持 macOS / Windows / Linux 刷入与状态探测（无需卸载内核驱动或 Zadig）。 |
 | `AI_FLASH_GUIDE.md` | **AI 自动刷机指南**：供 AI 助手执行的编译、刷前预检、SDP 进模式协同、`tools/flash_hid.py` 自动刷入、验收与救砖回滚规范。 |
+| `EFUSE_BURN.md` | **`FIELD_RETURN` eFuse 烧写步骤**：将 SDP 下的 `SP Blank RT Family` 变成 `FR Blank RT Family`；不可逆，仅在用户明确授权后执行。 |
+| `nxp-sdp-overrun/` | SDP USB HID overrun 工具；`main.py --permanent` 烧写 `FIELD_RETURN` eFuse。 |
 | `build/v23-rebuilt.bin` | 本次严格重建得到的最终镜像。 |
 | `build/v23-exact.elf` | 本次链接的可复查 ELF 中间产物。 |
 | `build/build-manifest.json` | 编译器版本、命令、Stock/段/最终哈希、所有填充区间。 |
@@ -147,3 +149,9 @@ python3 tools/build_c.py --stock /path/to/bruce_pvt_a_prod_signed.bin
 3. **优化 USB XInput LED 应答**：`bruce_direct_usb_receive()` 增加端点忙标志检查并使用标准 3 字节应答包，降低与 1000 Hz 输入上报并发冲突的风险。
 4. **独立 C 构建链路**：新增 `ld/v23_c.ld` 与 `tools/build_c.py`（自动解析 ELF `.symtab` 并生成 5 处指针和 2 处 Thumb-2 `BL`/`B.W` 补丁，附带独立栈清零 shim）。
 5. **AI 自动刷机与 macOS 免驱工具**：新增 `tools/flash_hid.py`（基于 `hidapi` 原生支持 macOS / Windows / Linux）与 [AI_FLASH_GUIDE.md](AI_FLASH_GUIDE.md)，覆盖安全红线、VID:PID 探测、刷前校验、自动刷写及救砖回滚流程。
+
+## 7. SP Blank → FR Blank：FIELD_RETURN eFuse 烧写
+
+如果手柄在 SDP 模式（`1fc9:0135`）下显示 `SP Blank RT Family`，而用户明确要求烧写 eFuse，可按 [EFUSE_BURN.md](EFUSE_BURN.md) 单独执行。核心步骤是：进入 SDP → 确认只有一只 `SP Blank RT Family` 设备 → 在 `nxp-sdp-overrun/` 下安装依赖 → 运行 `.venv/bin/python main.py --permanent` → 输入大写 `REOPEN` → 成功后设备重新枚举为 `FR Blank RT Family`。
+
+**这一步不可逆**，不属于普通刷机流程；未获用户明确授权时按 [AI_FLASH_GUIDE.md](AI_FLASH_GUIDE.md) 立即停止。成功烧写后重启仍保持 FR，不会回到 SP。
