@@ -16,7 +16,8 @@
 | `ld/v23_c.ld` | 纯 C 构建链接脚本；允许 `.payload` 在 8 KB (`0x60142000..0x60144000`) 内自由增长，并禁止 `.data`/`.bss`。 |
 | `patches.json` | 20 组严格 old→new 补丁，共 51 字节；构建前逐字节检查 old。 |
 | `tools/build_v23.py` | 自包含构建脚本：Stock 校验 → 汇编 → ELF 段校验 → 补丁 → `ff` → 拼段 → 最终大小/SHA-256 校验 →（可选）目标比较。 |
-| `tools/build_c.py` | 纯 C 构建脚本：支持 `arm-none-eabi-gcc` / `ziglang`，编译 C 源码并从 ELF 符号表动态回填 5 处指针与 2 处 Thumb-2 `BL` 补丁。 |
+| `tools/build_c.py` | 纯 C 构建脚本：支持 `arm-none-eabi-gcc` / `ziglang`，编译 C 源码并从 ELF 符号表动态回填 5 处指针与 2 处 Thumb-2 `BL`/`B.W` 补丁。 |
+| `AI_FLASH_GUIDE.md` | **AI 自动刷机指南**：供 AI 助手执行的编译、刷前预检、SDP 进模式协同、`stadiatool` 自动刷入、验收与救砖回滚规范。 |
 | `build/v23-rebuilt.bin` | 本次严格重建得到的最终镜像。 |
 | `build/v23-exact.elf` | 本次链接的可复查 ELF 中间产物。 |
 | `build/build-manifest.json` | 编译器版本、命令、Stock/段/最终哈希、所有填充区间。 |
@@ -143,4 +144,5 @@ python3 tools/build_c.py --stock /path/to/bruce_pvt_a_prod_signed.bin
 1. **修复有线 X 轴编码与 `raw == 0` 溢出**：`src/stadia_xinput.c` 中 `encode_axis()` 改回无符号 `raw - 128`，并在有线与蓝牙路径均对 `raw == 0` 做钳位兜底，避免 `-33026` / `-256` 回绕成满偏正值。
 2. **修复蓝牙震动左右使能掩码与停震**：`src/bruce_direct.c` 中 `bruce_direct_ble_receive()` 修正 Xbox BLE Report `0x03` 使能位检查（`0x02` 对应左强震、`0x01` 对应右弱震），并增加 `data[5] == 0` 时立即停震。
 3. **优化 USB XInput LED 应答**：`bruce_direct_usb_receive()` 增加端点忙标志检查并使用标准 3 字节应答包，降低与 1000 Hz 输入上报并发冲突的风险。
-4. **独立 C 构建链路**：新增 `ld/v23_c.ld` 与 `tools/build_c.py`（自动解析 ELF `.symtab` 并生成 5 处指针和 2 处 Thumb-2 `BL` 补丁，附带独立栈清零 shim）。
+4. **独立 C 构建链路**：新增 `ld/v23_c.ld` 与 `tools/build_c.py`（自动解析 ELF `.symtab` 并生成 5 处指针和 2 处 Thumb-2 `BL`/`B.W` 补丁，附带独立栈清零 shim）。
+5. **AI 自动刷机规范**：新增 [AI_FLASH_GUIDE.md](AI_FLASH_GUIDE.md)，覆盖安全红线、VID:PID 探测、刷前校验、两阶段刷写及救砖回滚流程。
