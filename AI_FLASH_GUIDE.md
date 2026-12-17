@@ -33,33 +33,15 @@
 | `18D1:9400` | `Stadia Controller rev. A` | **原厂 Stock (Bruce/Gotham) 运行态** | 若需刷自定义固件，引导用户断开并重进 SDP |
 | `18D1:946B` | `Stadia Bootloader` | **原厂 Bootloader 态** | 断电长按 Stadia 键 15 秒后冷按 `…` 进 SDP |
 
-### 跨平台一键探测命令（建议 AI 优先使用 Python `pyusb`）
+### 跨平台一键探测命令（优先使用本仓库 `tools/flash_hid.py status`）
+
+NXP SDP (`1FC9:0135`) 与 Flashloader (`15A2:0073`) 本质上是标准 USB HID 设备：原版 `stadiatool.py` 基于 `pyusb` 强行卸载内核驱动，在 macOS（`IOUSBHostHIDDevice` + SIP 保护）下会失败且 Windows 需要额外装 Zadig WinUSB。**本仓库内置的 `tools/flash_hid.py` 走原生 `hidapi`（macOS `IOHIDManager` / Windows `WriteFile` / Linux `hidraw`），三端均免驱、免 `sudo`、无需关 SIP**，并自动在 macOS 上结合 `ioreg` 识别 `045E:02B2`：
 
 ```sh
-# 通用探测（Linux / macOS / Windows 装好 libusb+WinUSB 后均可运行）
-python3 -c '
-import usb.core
-TARGETS = {
-    (0x1fc9, 0x0135): "SDP",
-    (0x15a2, 0x0073): "FLASHLOADER",
-    (0x045e, 0x02b2): "XBOX_CUSTOM_FW",
-    (0x18d1, 0x9400): "STADIA_OEM",
-    (0x18d1, 0x946b): "STADIA_BOOTLOADER",
-}
-found = []
-for (vid, pid), state in TARGETS.items():
-    for dev in usb.core.find(find_all=True, idVendor=vid, idProduct=pid):
-        try:
-            prod = dev.product
-        except Exception:
-            prod = "<unreadable>"
-        found.append((state, f"{vid:04x}:{pid:04x}", prod))
-print("DETECTED:", found)
-assert len(found) <= 1, "Multiple controllers detected! Keep only ONE plugged in."
-'
+python3 tools/flash_hid.py status
 ```
 
-- **macOS 原生辅助查看**（无需 `pyusb` 权限即可读产品名）：`ioreg -p IOUSB -l -w 0 | grep -E "USB Product Name|idVendor|idProduct"`
+- **macOS 原生辅助查看**（`045E:02B2` 走 XUSB 供应商类接口，可用 `ioreg` 确认）：`ioreg -p IOUSB -l -w 0 | grep -E "USB Product Name|idVendor|idProduct"`
 - **Linux 原生辅助查看**：`lsusb | grep -iE "1fc9:0135|15a2:0073|045e:02b2|18d1:94"`
 - **Windows PowerShell 辅助查看**：`Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match "VID_(1FC9|15A2|045E|18D1)" } | Format-Table Status,Class,FriendlyName,InstanceId`
 
@@ -72,16 +54,17 @@ assert len(found) <= 1, "Multiple controllers detected! Keep only ONE plugged in
 AI 在首次操作前依次检查以下 4 项，缺失则补齐或告知用户：
 
 1. **工具链**：`arm-none-eabi-gcc`（或 `python3 -m ziglang`）可用。
-2. **Python USB 依赖**：`python3 -c "import usb.core"` 可用（若缺失：`pip install pyusb libusb`）。
-   - **Windows 特别要求**：首次在 `1FC9:0135` 和 `15A2:0073` 状态下，需用 **Zadig** 为这两个 PID 各安装一次 **WinUSB** 驱动，否则 `pyusb` 会报 `LIBUSB_ERROR_NOT_SUPPORTED` / `Entity not found`。
-   - **Linux 特别要求**：若报权限不足（`Access denied`），提示用户配置 `udev` 规则或以有权限方式运行。
+2. **Python HID 依赖（首选免驱方案）**：`python3 -c "import hid"` 可用（若缺失：`pip3 install hidapi`）。
+   - **macOS**：原生直通 `IOHIDManager`，**无需关闭 SIP、无需 `sudo`、无需额外驱动**。
+   - **Windows**：`tools/flash_hid.py` 走系统原生 HID，**无需 Zadig 安装 WinUSB**。（仅当回退使用旧版 `pyusb` 版 `stadiatool.py` 时，才需用 Zadig 为 `1FC9:0135` 和 `15A2:0073` 安装 WinUSB。）
+   - **Linux**：若 `hidraw` 节点报权限不足，为 `1FC9:0135` 与 `15A2:0073` 添加 `udev` 规则。
    - **USB 端口建议**：若 SDP 阶段反复握手失败，优先建议换用主板后置 **USB 2.0** 口或普通 USB 2.0 Hub（避开部分供电/协议不兼容的 Type-C 直连口）。
-3. **本地基线固件**：确认 `stock/bruce_pvt_a_prod_signed.bin` 与 `build/v23-rebuilt.bin` 存在且 SHA-256 正确。
-4. **刷写工具 `stadiatool`**：若本地尚无 `GaryOderNichts/StadiaController`，检查工具目录是否包含 `stadiatool.py` 以及 `data/` 下的官方引导文件：
-   - `data/restricted_ivt_flashloader.bin`
-   - `data/flashloader_fcb_get_vendor_id.bin`
-   - `data/flashloader_fcb_w25q128jw.bin`
-   *(注意：原谷歌域名下载链接已停服，这些文件可从 `https://github.com/Scyne/stadiaRawBtFw` 获取；`flashloader_fcb_w25q128jw.bin` 可从 `GaryOderNichts/StadiaController` 仓库 `stadiatool/data` 获取。)*
+3. **本地基线与引导文件**：确认 `stock/` 下已具备：
+   - `stock/bruce_pvt_a_prod_signed.bin`（原厂恢复基线）与 `build/v23-rebuilt.bin`（v2.3 稳定基线）
+   - `stock/restricted_ivt_flashloader.bin`
+   - `stock/flashloader_fcb_get_vendor_id.bin`
+   - `stock/flashloader_fcb_w25q128jw.bin`
+4. **（可选 Linux 回退）`stadiatool`**：仅在需要对比或 Linux-only 调试时才需额外准备 `GaryOderNichts/StadiaController`。
 
 ---
 
@@ -176,25 +159,28 @@ print("PRE-FLASH VERIFY PASS:", elf_path, "payload=", payload_len)
 
 ---
 
-### Step 3：两阶段自动化刷写
+### Step 3：全自动刷写（优先使用 `tools/flash_hid.py`）
 
-假设 `STADIATOOL_DIR` 为 `stadiatool` 所在目录（内含 `stadiatool.py` 与 `data/`）：
+推荐直接使用内置免驱工具 `tools/flash_hid.py`（自动完成加载 Flashloader、等待 `15A2:0073`、探测 MCU/Flash 颗粒、擦写 `Application A` 与重启验收）：
 
-1. **加载 Flashloader**（当设备处于 `1FC9:0135` 时执行）：
-   ```sh
-   python3 "$STADIATOOL_DIR/stadiatool.py" flashloader
-   ```
-   - 等待 2~5 秒，轮询探测 USB 设备切换为 **`15A2:0073`**（NXP Flashloader）。
-   - 若超过 10 秒仍停留在 `1FC9:0135` 或设备消失：停止并让用户检查 Windows WinUSB 驱动或换 USB 2.0 端口。
+```sh
+# 1. 先做干跑校验（不碰 USB 写操作）
+python3 tools/flash_hid.py flash build/v24-c.bin --dry-run
 
-2. **刷入 `Application A` 固件**（当设备处于 `15A2:0073` 时执行）：
-   ```sh
-   python3 "$STADIATOOL_DIR/stadiatool.py" flash_firmware /path/to/stadia-v23-recovered/build/v24-c.bin
-   ```
-   - 成功后 `stadiatool.py` 会输出 `Resetting device` 和 `Done!`，手柄自动重启。
-   - **常见报错处理**：
-     - `Unknown flash type`：检查 `data/flashloader_fcb_get_vendor_id.bin` / `flashloader_fcb_w25q128jw.bin` 是否齐全，或联系用户确认 Flash 颗粒型号（不要盲目强刷）。
-     - `LIBUSB_ERROR_ACCESS` / `Entity not found`：Windows 检查 `15A2:0073` 是否也在 Zadig 中安装了 WinUSB 驱动；Linux 检查 udev/权限。
+# 2. 执行刷入（支持 SDP 1FC9:0135 或已处于 Flashloader 15A2:0073）
+python3 tools/flash_hid.py flash build/v24-c.bin
+```
+
+- **内部执行顺序与护栏**：
+  1. 校验镜像 `FirmwareBuildInfo` 与 `reset_handler`（`0x60040000..0x60800000`）；
+  2. 若处于 `1FC9:0135`：先校验产品名必须为 `FR Blank RT Family`（否则中止），再写入 `stock/restricted_ivt_flashloader.bin` 并跳转 `0x20000400`；
+  3. 轮询等待 `15A2:0073` 就绪，检测 MCU（`106XA0/A1`）与 Flash 颗粒（`Giga-16m` / `Winbond-16m`，未知颗粒在擦除前直接安全中止）；
+  4. 擦除并写入 `Application A`，设置槽位并重启手柄。
+- **Linux 回退命令**（可选，若使用原版 `stadiatool.py`）：
+  ```sh
+  python3 "$STADIATOOL_DIR/stadiatool.py" flashloader
+  python3 "$STADIATOOL_DIR/stadiatool.py" flash_firmware build/v24-c.bin
+  ```
 
 ---
 
@@ -223,11 +209,9 @@ print("PRE-FLASH VERIFY PASS:", elf_path, "payload=", payload_len)
    > 拔掉 USB-C 线 → 长按 **Stadia 键 15 秒**强制断电 → **先按住 `…`（Options 键）不松手再插回 USB-C 线**（该冷启动组合不依赖 App 分区是否存活）。
 2. AI 确认识别到 `FR Blank RT Family`（`1FC9:0135`）后，优先回刷仓库已验证的 `v2.3` 稳定基线：
    ```sh
-   python3 "$STADIATOOL_DIR/stadiatool.py" flashloader
-   # 等待 15A2:0073 就绪后执行：
-   python3 "$STADIATOOL_DIR/stadiatool.py" flash_firmware /path/to/stadia-v23-recovered/build/v23-rebuilt.bin
+   python3 tools/flash_hid.py flash build/v23-rebuilt.bin
    ```
-   *(若需要恢复谷歌原厂官方蓝牙固件，将最后一步替换为 `stock/bruce_pvt_a_prod_signed.bin` 即可。)*
+   *(若需要恢复谷歌原厂官方蓝牙固件，执行 `python3 tools/flash_hid.py flash stock/bruce_pvt_a_prod_signed.bin`。)*
 
 ---
 
