@@ -17,24 +17,18 @@ const StadiaReportRate stadia_report_rates[STADIA_RATE_COUNT] = {
 };
 
 /*
- * The v2.3 conversion differs deliberately from the experimental v1 code at
- * raw 0: there is no "raw ? raw : 1" clamp.  The two operand forms below are
- * the ones visible in the target instructions: the non-inverted axes use a
- * signed byte load, while the inverted axes negate an unsigned 128-raw.
+ * Convert Stadia 8-bit unsigned stick axis (1..255, center 128) to signed
+ * 16-bit XUSB axis (-32768..32767).  Clamps raw == 0 to 1 so an abnormal
+ * sample cannot wrap -128 * 32768 / 127 = -33026 to +32510 on uint16_t cast.
  */
 static void encode_axis(uint8_t *output, uint8_t raw, bool invert)
 {
-    int offset;
-    int scale;
-    if (invert) {
-        offset = 128 - (int)raw;
-        scale = raw > 128 ? 32768 : 32767;
-    } else {
-        int8_t signed_raw = (int8_t)raw;
-        offset = (int)signed_raw - 128;
-        scale = signed_raw >= 0 ? 32768 : 32767;
-    }
-    uint16_t word = (uint16_t)(offset * scale / 127);
+    if (raw == 0) raw = 1;
+
+    int offset = invert ? (128 - (int)raw) : ((int)raw - 128);
+    int scale = offset < 0 ? 32768 : 32767;
+    int16_t val = (int16_t)((offset * scale) / 127);
+    uint16_t word = (uint16_t)val;
     output[0] = (uint8_t)word;
     output[1] = (uint8_t)(word >> 8);
 }

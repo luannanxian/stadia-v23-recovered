@@ -11,10 +11,12 @@
 | 路径 | 作用 |
 |---|---|
 | `src/v23_exact.S` | **精确镜像的实际编译源**：依据 v2.3 目标镜像的指令布局整理的 Thumb 汇编，含全部 11 个扩展函数、常量表、Series 报告映射、3 个 USB config 与 tail。 |
-| `src/bruce_direct.c`, `src/stadia_xinput.c`, `src/stadia_xinput.h`, `src/series_report_map.h` | 可读 C 行为稿（独立整理），用于审阅逻辑。**它不参与精确镜像构建，也未声称生成同样的机器码。** |
+| `src/bruce_direct.c`, `src/stadia_xinput.c`, `src/stadia_xinput.h`, `src/series_report_map.h` | 可读与可演进的 C 源码（已修复 X 轴编码、BLE 震动掩码/停震、摇杆 `raw==0` 溢出及 USB LED 并发问题）。 |
 | `ld/v23.ld` | 固定地址链接脚本；显式规定 8 个入口指针、各函数段的顺序、`.series_map`、三个 config、`.tail`，并断言段大小。 |
+| `ld/v23_c.ld` | 纯 C 构建链接脚本；允许 `.payload` 在 8 KB (`0x60142000..0x60144000`) 内自由增长，并禁止 `.data`/`.bss`。 |
 | `patches.json` | 20 组严格 old→new 补丁，共 51 字节；构建前逐字节检查 old。 |
 | `tools/build_v23.py` | 自包含构建脚本：Stock 校验 → 汇编 → ELF 段校验 → 补丁 → `ff` → 拼段 → 最终大小/SHA-256 校验 →（可选）目标比较。 |
+| `tools/build_c.py` | 纯 C 构建脚本：支持 `arm-none-eabi-gcc` / `ziglang`，编译 C 源码并从 ELF 符号表动态回填 5 处指针与 2 处 Thumb-2 `BL` 补丁。 |
 | `build/v23-rebuilt.bin` | 本次严格重建得到的最终镜像。 |
 | `build/v23-exact.elf` | 本次链接的可复查 ELF 中间产物。 |
 | `build/build-manifest.json` | 编译器版本、命令、Stock/段/最终哈希、所有填充区间。 |
@@ -121,5 +123,24 @@ target comparison: byte-for-byte MATCH; payload, all sections, every hole and pa
 - 详见 `VERIFICATION.zh-CN.md` 和 `evidence/verification.json`。
 - 验证包括：Stock/最终大小与 SHA-256；20 组 old 前置匹配；Stock 前缀恰有 51 个改变字节且位置等于 `patches.json`；6 段 VMA/大小/hash 等于 ELF 中编译产物；6 个 `ff` 区间全为 `0xff`；最终镜像与 v2.3 基线 `cmp` 零差异。
 - **未声称**：这是上游 v2.3 原稿；高层 C 稿可以逐字节编译出同一镜像；未明确的补丁语义；目标来源之外的真实性。上游 master `a2f78448…` 无 v2.3 tag，`stadia-baselines/v23_readme.md` 为 0 字节；这些限制不改变本次“从已知 Stock 用可重复脚本重建出与给定 v2.3 基线逐字节一致镜像”的实测结论。
-- 高层 C 行为稿可用 `-Wall -Wextra -Werror -c` 单独编译检查，但链接出精确镜像的是 `v23_exact.S`，不是 C 稿。
+- 高层 C 行为稿最初不可逐字节还原 v2.3，现已提供独立纯 C 构建链路（`tools/build_c.py` + `ld/v23_c.ld`）用于后续功能演进；精确字节还原仍由 `v23_exact.S` + `tools/build_v23.py` 承担。
 - 本交付为 Stadia v2.3 固件扩展重建稿，不是上游原稿。
+
+## 6. 纯 C 演进构建与已修复问题
+
+如需直接修改 C 源码并生成新镜像（支持 `arm-none-eabi-gcc` 或 `ziglang`），可使用 `tools/build_c.py`：
+
+```sh
+# 仅编译验证（无需 Stock 固件，输出段大小与动态回填的 Hook 地址）
+python3 tools/build_c.py --compile-only
+
+# 从 Stock 固件构建完整镜像（默认输出 build/v24-c.bin）
+python3 tools/build_c.py --stock /path/to/bruce_pvt_a_prod_signed.bin
+```
+
+相较早期 C 行为稿，本次已在 C 源码中修复以下问题：
+
+1. **修复有线 X 轴编码与 `raw == 0` 溢出**：`src/stadia_xinput.c` 中 `encode_axis()` 改回无符号 `raw - 128`，并在有线与蓝牙路径均对 `raw == 0` 做钳位兜底，避免 `-33026` / `-256` 回绕成满偏正值。
+2. **修复蓝牙震动左右使能掩码与停震**：`src/bruce_direct.c` 中 `bruce_direct_ble_receive()` 修正 Xbox BLE Report `0x03` 使能位检查（`0x02` 对应左强震、`0x01` 对应右弱震），并增加 `data[5] == 0` 时立即停震。
+3. **优化 USB XInput LED 应答**：`bruce_direct_usb_receive()` 增加端点忙标志检查并使用标准 3 字节应答包，降低与 1000 Hz 输入上报并发冲突的风险。
+4. **独立 C 构建链路**：新增 `ld/v23_c.ld` 与 `tools/build_c.py`（自动解析 ELF `.symtab` 并生成 5 处指针和 2 处 Thumb-2 `BL` 补丁，附带独立栈清零 shim）。

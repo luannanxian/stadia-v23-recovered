@@ -81,7 +81,7 @@ static const uint8_t bos_descriptor[] = {
 };
 _Static_assert(sizeof bos_descriptor == 33, "BOS descriptor length");
 
-static const uint8_t usb_configuration_0[] __attribute__((section(".usb_config_0")))= {
+static const uint8_t usb_configuration_0[] __attribute__((section(".usb_config_0"), used)) = {
     0x09, 0x02, 0x3a, 0x00, 0x02, 0x01, 0x00, 0x80, 0xfa, 0x09, 0x04, 0x00,
     0x00, 0x02, 0xff, 0x5d, 0x01, 0x00, 0x11, 0x21, 0x00, 0x01, 0x01, 0x25,
     0x83, 0x14, 0x00, 0x00, 0x00, 0x00, 0x13, 0x03, 0x08, 0x00, 0x00, 0x07,
@@ -90,7 +90,7 @@ static const uint8_t usb_configuration_0[] __attribute__((section(".usb_config_0
 };
 _Static_assert(sizeof usb_configuration_0 == 0x3a, "configuration 0 length");
 
-static const uint8_t usb_configuration_1[] __attribute__((section(".usb_config_1")))= {
+static const uint8_t usb_configuration_1[] __attribute__((section(".usb_config_1"), used)) = {
     0x09, 0x02, 0xb6, 0x00, 0x04, 0x01, 0x00, 0x80, 0xfa, 0x09, 0x04, 0x00,
     0x00, 0x02, 0xff, 0x5d, 0x01, 0x00, 0x11, 0x21, 0x00, 0x01, 0x01, 0x25,
     0x83, 0x14, 0x00, 0x00, 0x00, 0x00, 0x13, 0x03, 0x08, 0x00, 0x00, 0x07,
@@ -110,7 +110,7 @@ static const uint8_t usb_configuration_1[] __attribute__((section(".usb_config_1
 };
 _Static_assert(sizeof usb_configuration_1 == 0xb6, "configuration 1 length");
 
-static const uint8_t usb_configuration_2[] __attribute__((section(".usb_config_2")))= {
+static const uint8_t usb_configuration_2[] __attribute__((section(".usb_config_2"), used)) = {
     0x09, 0x02, 0x09, 0x01, 0x05, 0x01, 0x00, 0x80, 0xfa, 0x09, 0x04, 0x00,
     0x00, 0x02, 0xff, 0x5d, 0x01, 0x00, 0x11, 0x21, 0x00, 0x01, 0x01, 0x25,
     0x83, 0x14, 0x00, 0x00, 0x00, 0x00, 0x13, 0x03, 0x08, 0x00, 0x00, 0x07,
@@ -172,6 +172,30 @@ static const uint8_t *packet_bytes(const void *object, uint32_t *size)
     return ((const BlePacket *)object)->bytes;
 }
 static const ReportGetter packet_methods[] = {packet_bytes};
+
+/* Freestanding zero-fill shims for -nostdlib builds under GCC/Clang/Zig. */
+void __aeabi_memclr(void *dst, size_t n)
+{
+    volatile uint8_t *p = (volatile uint8_t *)dst;
+    while (n--) *p++ = 0;
+}
+
+void __aeabi_memclr4(void *dst, size_t n)
+{
+    __aeabi_memclr(dst, n);
+}
+
+void __aeabi_memclr8(void *dst, size_t n)
+{
+    __aeabi_memclr(dst, n);
+}
+
+void *memset(void *dst, int c, size_t n)
+{
+    volatile uint8_t *p = (volatile uint8_t *)dst;
+    while (n--) *p++ = (uint8_t)c;
+    return dst;
+}
 
 static void clear_state(void)
 {
@@ -283,12 +307,8 @@ void bruce_direct_usb_receive(const uint8_t *data, uint32_t size)
 {
     if (!data) return;
     if (size >= 3 && data[0] == 1 && data[1] == 3) {
-        uint8_t response[STADIA_XUSB_INPUT_SIZE];
-        for (uint32_t i = 0; i < STADIA_XUSB_INPUT_SIZE; ++i) response[i] = 0;
-        response[0] = 1;
-        response[1] = 3;
-        response[2] = data[2];
-        if (USB_HANDLE) {
+        if (USB_HANDLE && !((const volatile uint8_t *)USB_HANDLE)[0x11]) {
+            uint8_t response[3] = {1, 3, data[2]};
             usb_send(USB_HANDLE, USB_GAMEPAD_ENDPOINT, response, sizeof response);
         }
         return;
@@ -318,7 +338,9 @@ uint32_t bruce_direct_ble_send(void *context, const void *report)
     uint8_t *data = packet->bytes + 1;
 
     for (size_t i = 0; i < 4; ++i) {
-        int axis = hid[4 + i] - 128;
+        uint8_t raw = hid[4 + i];
+        if (raw == 0) raw = 1;
+        int axis = (int)raw - 128;
         write_word(data + 2 * i, (uint16_t)(32768 + axis * 258));
     }
     write_word(data + 8, (uint16_t)(4 * hid[8] + (hid[8] >> 6)));
@@ -344,12 +366,14 @@ uint32_t bruce_direct_ble_receive(void *context, const ByteSpan *report)
     if (!report || report->size != SERIES_OUTPUT_SIZE || !report->data) return 0;
 
     const uint8_t *data = report->data;
-    uint16_t output[2];
-    for (size_t i = 0; i < 2; ++i) {
-        uint8_t magnitude = data[3 + i];
-        if (!(data[0] & (1u << i))) magnitude = 0;
-        if (magnitude > 100) magnitude = 100;
-        output[i] = (uint16_t)(magnitude * 65535u / 100);
+    uint16_t output[2] = {0, 0};
+    if (data[5] != 0) {
+        for (size_t i = 0; i < 2; ++i) {
+            uint8_t magnitude = data[3 + i];
+            if (!(data[0] & (2u >> i))) magnitude = 0;
+            if (magnitude > 100) magnitude = 100;
+            output[i] = (uint16_t)(magnitude * 65535u / 100u);
+        }
     }
     rumble_payload((const uint8_t *)output, sizeof output);
     return 0;
