@@ -155,3 +155,11 @@ python3 tools/build_c.py --stock /path/to/bruce_pvt_a_prod_signed.bin
 如果手柄在 SDP 模式（`1fc9:0135`）下显示 `SP Blank RT Family`，而用户明确要求烧写 eFuse，可按 [EFUSE_BURN.md](EFUSE_BURN.md) 单独执行。核心步骤是：进入 SDP → 确认只有一只 `SP Blank RT Family` 设备 → 在 `nxp-sdp-overrun/` 下安装依赖 → 运行 `.venv/bin/python main.py --permanent` → 输入大写 `REOPEN` → 成功后设备重新枚举为 `FR Blank RT Family`。
 
 **这一步不可逆**，不属于普通刷机流程；未获用户明确授权时按 [AI_FLASH_GUIDE.md](AI_FLASH_GUIDE.md) 立即停止。成功烧写后重启仍保持 FR，不会回到 SP。
+
+## 8. 原厂外设行为分析笔记
+
+以下三份是对 Stock 固件（SHA-256 `466ddd2d…5507a3`）的静态分析记录，旨在为新固件实现提供地址与行为参考；它们不是厂商上游源码或原稿：
+
+- [Stock 固件触觉/马达链路分析](docs/stock-haptics-analysis.md) — HID Report 5、HidRumbleTimer、左右通道、电池电压补偿、eFlexPWM4 SM2/SM3 A 通道及 active-LOW driver enable。
+- [Stock 固件音频链路分析](docs/stock-audio-analysis.md) — WM8904、TS3A227E、SAI1、USB audio 收发与音频状态机。
+- [Stock 固件 LED 呼吸/渐变链路分析](docs/stock-led-breathing-analysis.md) — LP5562、gotham_patterns、Pattern Player、Ramp white 呼吸曲线及时间参数。
