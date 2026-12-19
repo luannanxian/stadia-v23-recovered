@@ -492,13 +492,13 @@ def _flash_read32(fl: FlashloaderClient, offset: int, size: int) -> int:
     return fl.read32(0x402A8100)
 
 
-def wait_for_state(wanted: set[str], timeout_s: float) -> DetectedDevice:
+def wait_for_state(wanted: set[str], timeout_s: float, require_hid: bool = False) -> DetectedDevice:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         devs = detect_devices()
         if len(devs) > 1:
             raise SafetyError(f"Multiple controllers detected ({len(devs)}); keep only ONE plugged in")
-        if devs and devs[0].state in wanted:
+        if devs and devs[0].state in wanted and (not require_hid or devs[0].path is not None):
             return devs[0]
         time.sleep(0.25)
     raise HIDTimeoutError(f"Timed out waiting for device state {sorted(wanted)}")
@@ -569,7 +569,7 @@ def cmd_flash(args: argparse.Namespace) -> int:
             sdp.jump_address(0x20000400)
         finally:
             sdp_tr.close()
-        dev = wait_for_state({"FLASHLOADER"}, args.timeout)
+        dev = wait_for_state({"FLASHLOADER"}, args.timeout, require_hid=True)
     elif dev.state == "FLASHLOADER":
         if not fw.is_official_stock:
             print(
